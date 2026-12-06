@@ -33,10 +33,3 @@ export const handOff = (n: number): void => tone('triangle', 420 + n * 40, 520 +
 export const bear = (): void => {
   [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.16, 0.14, i * 0.08));
 };
-export const incident = (): void => {
-  tone('sawtooth', 220, 110, 0.35, 0.12);
-  tone('sawtooth', 233, 116, 0.35, 0.12, 0.05);
-};
-export const fixed = (): void => {
-  tone('square', 440, 880, 0.1, 0.08);
-};

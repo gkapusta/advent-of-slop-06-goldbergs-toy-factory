@@ -1,6 +1,6 @@
 // The stages Goldberg can put between the marble and the teddy bear. Each one takes the marble in on the left,
 // does something nobody asked for, and lets a marble out on the right.
-// draw(c, u, t, broken): u is the progress through the stage, 0 before the marble arrives and 1 after it left.
+// draw(c, u, t): u is the progress through the stage, 0 before the marble arrives and 1 after it left.
 import { FLOOR, H, INK, R, ROLL, W, along, ease, elf, hop, marble, plank, room, say, seg, teddy } from './kit';
 import { drawPelican } from './riders';
 import { type Ctx, clamp, ellipse, hash, lerp, rounded } from './util';
@@ -9,12 +9,11 @@ export interface Stage {
   id: string;
   name: string;
   why: string; // Goldberg's reason
-  fault: string; // what goes wrong with it
   secs: number;
   parts: number; // moving parts, for the statistics
   inY: number;
   outY: number;
-  draw(c: Ctx, u: number, t: number, broken: boolean): void;
+  draw(c: Ctx, u: number, t: number): void;
 }
 
 const live = (u: number): boolean => u > 0 && u < 1;
@@ -23,7 +22,6 @@ const ramp: Stage = {
   id: 'ramp',
   name: 'Marble run',
   why: 'Gravity is free. We should use more of it.',
-  fault: 'The marble stopped to enjoy the view.',
   secs: 2.8,
   parts: 3,
   inY: 34,
@@ -56,7 +54,6 @@ const dominoes: Stage = {
   id: 'dominoes',
   name: 'Dominoes',
   why: 'Nine dominoes. For redundancy.',
-  fault: 'Domino five is thinking about it.',
   secs: 2.6,
   parts: 9,
   inY: ROLL,
@@ -87,12 +84,11 @@ const cat: Stage = {
   id: 'cat',
   name: 'Cat',
   why: 'The cat is load-bearing.',
-  fault: 'The cat is asleep.',
   secs: 3.8,
   parts: 1,
   inY: 101,
   outY: ROLL,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     room(c, '#e4ecf3');
     // A picture on the wall, slightly crooked.
     c.save();
@@ -173,7 +169,7 @@ const cat: Stage = {
     c.stroke();
     c.strokeStyle = INK;
     c.lineWidth = 1.5;
-    const asleep = broken || (!live(u) && Math.sin(t * 0.7) > 0.96);
+    const asleep = !live(u) && Math.sin(t * 0.7) > 0.96;
     // It watches the marble arrive, looks at you, then looks at the marble again.
     const look = u <= 0 ? -1 : u < 0.2 ? lerp(-1, 1, seg(u, 0, 0.2)) : u < 0.5 ? 0 : 1;
     for (const ex of [129, 143]) {
@@ -234,7 +230,6 @@ const boot: Stage = {
   id: 'boot',
   name: 'Boot',
   why: 'A marble that has been kicked respects the process.',
-  fault: 'The lace came undone.',
   secs: 2.4,
   parts: 2,
   inY: ROLL,
@@ -328,7 +323,6 @@ const platformer: Stage = {
   id: 'platformer',
   name: 'Platform game',
   why: 'The marble must reach the end of level six. It builds character.',
-  fault: 'Game over. Insert coin.',
   secs: 3.2,
   parts: 6,
   inY: ROLL,
@@ -392,14 +386,13 @@ const hamster: Stage = {
   id: 'hamster',
   name: 'Hamster lift',
   why: 'Renewable energy. He is paid in sunflower seeds.',
-  fault: 'The hamster wants a contract.',
   secs: 3.4,
   parts: 14,
   inY: ROLL,
   outY: 40,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     room(c, '#efe9dc');
-    const running = live(u) && !broken && u > 0.18 && u < 0.88;
+    const running = live(u) && u > 0.18 && u < 0.88;
     const spin = running ? t * 9 : 0;
     // Lift.
     c.strokeStyle = INK;
@@ -486,19 +479,6 @@ const hamster: Stage = {
       c.lineTo(hx + dx + kick, 143);
     }
     c.stroke();
-    if (broken) {
-      c.fillStyle = '#ffffff';
-      c.fillRect(hx - 18, 86, 36, 16);
-      c.strokeRect(hx - 18, 86, 36, 16);
-      c.fillStyle = '#d8342c';
-      c.font = 'bold 9px system-ui, sans-serif';
-      c.textAlign = 'center';
-      c.fillText('STRAJK', hx, 97);
-      c.beginPath();
-      c.moveTo(hx, 102);
-      c.lineTo(hx, 122);
-      c.stroke();
-    }
     if (!live(u)) return;
     if (u < 0.2) marble(c, lerp(18, 225, seg(u, 0, 0.2)), ROLL);
     else if (u < 0.85) marble(c, 225, lerp(ROLL, 40, lift));
@@ -510,12 +490,11 @@ const loading: Stage = {
   id: 'loading',
   name: 'Loading bar',
   why: 'The marble needs to be installed before use.',
-  fault: 'Marble Setup is not responding.',
   secs: 4.4,
   parts: 0,
   inY: 100,
   outY: 100,
-  draw(c, u, _t, broken) {
+  draw(c, u) {
     c.fillStyle = '#0f8080';
     c.fillRect(0, 0, W, H);
     if (live(u) && u < 0.08) marble(c, lerp(18, 46, seg(u, 0, 0.08)), 100);
@@ -533,7 +512,7 @@ const loading: Stage = {
     c.fillStyle = '#ffffff';
     c.font = 'bold 10px system-ui, sans-serif';
     c.textAlign = 'left';
-    c.fillText(broken ? 'Marble Setup (Not Responding)' : 'Marble Setup', 50, 58.5);
+    c.fillText('Marble Setup', 50, 58.5);
     c.fillStyle = '#c8c8c8';
     c.fillRect(240, 49, 12, 12);
     c.fillStyle = INK;
@@ -565,14 +544,13 @@ const candle: Stage = {
   id: 'candle',
   name: 'Candle and anvil',
   why: 'Fire, rope, an anvil. The classics.',
-  fault: 'The candle went out. There is a draught.',
   secs: 3.6,
   parts: 6,
   inY: ROLL,
   outY: ROLL,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     room(c, '#f0e4d2');
-    const lit = u > 0.25 && !broken;
+    const lit = u > 0.25;
     const burn = seg(u, 0.25, 0.62);
     const snapped = u >= 0.62;
     const fall = seg(u, 0.62, 0.73);
@@ -714,12 +692,11 @@ const office: Stage = {
   id: 'office',
   name: 'Okienko 3',
   why: 'Nothing leaves this factory without a stamp.',
-  fault: 'Wrong window. This is window 3. It needs window 5.',
   secs: 4.6,
   parts: 2,
   inY: 121,
   outY: 121,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     // The two-colour wall of every office.
     c.fillStyle = '#eee9d6';
     c.fillRect(0, 0, W, H);
@@ -767,7 +744,7 @@ const office: Stage = {
     c.lineTo(161, 91);
     c.stroke();
     // The blind comes down for the break.
-    const down = broken ? 1 : ease(seg(u, 0.12, 0.2)) - ease(seg(u, 0.52, 0.6));
+    const down = ease(seg(u, 0.12, 0.2)) - ease(seg(u, 0.52, 0.6));
     if (down > 0) {
       c.fillStyle = '#d9c9a0';
       c.fillRect(84, 34, 144, 94 * down);
@@ -877,7 +854,6 @@ const paddles: Stage = {
   id: 'paddles',
   name: 'Paddle game',
   why: 'Four rallies. Then the right paddle lets it through, out of politeness.',
-  fault: 'Player two has left the game.',
   secs: 3.4,
   parts: 2,
   inY: 100,
@@ -907,12 +883,11 @@ const ai: Stage = {
   id: 'ai',
   name: 'AI inspection',
   why: 'Every modern factory has AI. It checks that the marble is a marble.',
-  fault: 'It is 97% sure the marble is a muffin.',
   secs: 3.6,
   parts: 3,
   inY: 143,
   outY: 143,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     room(c, '#e3e9f1', '#8f98a8');
     const moving = (u > 0 && u < 0.25) || (u > 0.82 && u < 1);
     // Conveyor.
@@ -933,7 +908,7 @@ const ai: Stage = {
     c.fillStyle = '#6d7686';
     for (const x of [40, 150, 260]) c.fillRect(x - 4, 164, 8, 6);
     // The inspector.
-    const scanning = u > 0.25 && u < 0.7 && !broken;
+    const scanning = u > 0.25 && u < 0.7;
     c.fillStyle = '#6d7686';
     c.fillRect(146, 0, 8, 34);
     c.fillStyle = '#2a2f42';
@@ -943,10 +918,10 @@ const ai: Stage = {
     c.stroke();
     c.fillStyle = '#0d1a14';
     c.fillRect(100, 36, 100, 28);
-    c.fillStyle = broken ? '#ff8a4a' : '#5cf08a';
+    c.fillStyle = '#5cf08a';
     c.font = 'bold 9px ui-monospace, Menlo, monospace';
     c.textAlign = 'left';
-    const lines = broken ? ['MUFFIN  97%', 'blueberry?'] : u <= 0 || u >= 1 ? ['READY', ''] : u < 0.25 ? ['object detected', ''] : u < 0.7 ? [`thinking${'.'.repeat(1 + (Math.floor(t * 4) % 3))}`, 'is this a marble'] : ['MARBLE  51%', 'probably fine'];
+    const lines = u <= 0 || u >= 1 ? ['READY', ''] : u < 0.25 ? ['object detected', ''] : u < 0.7 ? [`thinking${'.'.repeat(1 + (Math.floor(t * 4) % 3))}`, 'is this a marble'] : ['MARBLE  51%', 'probably fine'];
     c.fillText(lines[0] as string, 105, 47);
     c.fillText(lines[1] as string, 105, 58);
     c.fillStyle = '#2a2f42';
@@ -958,7 +933,7 @@ const ai: Stage = {
     c.closePath();
     c.fill();
     c.stroke();
-    c.fillStyle = scanning ? '#5cf08a' : broken ? '#ff8a4a' : '#8fd3ff';
+    c.fillStyle = scanning ? '#5cf08a' : '#8fd3ff';
     c.beginPath();
     c.arc(150, 84, 4, 0, Math.PI * 2);
     c.fill();
@@ -972,7 +947,7 @@ const ai: Stage = {
       c.closePath();
       c.fill();
     }
-    c.fillStyle = u > 0.7 && u < 1 && !broken ? '#5cf08a' : '#3a4a40';
+    c.fillStyle = u > 0.7 && u < 1 ? '#5cf08a' : '#3a4a40';
     c.beginPath();
     c.arc(194, 70, 2.5, 0, Math.PI * 2);
     c.fill();
@@ -984,12 +959,11 @@ const duck: Stage = {
   id: 'duck',
   name: 'Rubber duck',
   why: 'Explain the problem to the duck. Then ride the duck.',
-  fault: 'Somebody pulled the plug.',
   secs: 3.8,
   parts: 2,
   inY: 48,
   outY: 100,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     c.fillStyle = '#d7ecef';
     c.fillRect(0, 0, W, H);
     c.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -1006,8 +980,8 @@ const duck: Stage = {
     c.stroke();
     c.fillStyle = '#9fb3b8';
     c.fillRect(0, FLOOR, W, H - FLOOR);
-    const level = broken ? 150 : lerp(150, 100, ease(seg(u, 0.12, 0.75)));
-    const pouring = u > 0.12 && u < 0.75 && !broken;
+    const level = lerp(150, 100, ease(seg(u, 0.12, 0.75)));
+    const pouring = u > 0.12 && u < 0.75;
     plank(c, 252, 88, 292, 108, '#7d8598');
     // Water, inside the tub.
     c.save();
@@ -1094,12 +1068,11 @@ const standup: Stage = {
   id: 'standup',
   name: 'Stand-up meeting',
   why: 'Communication. The marble must feel heard.',
-  fault: 'It ran over. Somebody is sharing their screen.',
   secs: 4.2,
   parts: 1,
   inY: ROLL,
   outY: ROLL,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     room(c, '#ece7f1');
     // The board.
     c.fillStyle = '#ffffff';
@@ -1134,8 +1107,7 @@ const standup: Stage = {
     elf(c, 92, FLOOR, 1.1, '#2f8f4e', speaker === 0 ? 0.8 : 0);
     elf(c, 212, FLOOR, 1.1, '#b63a3a', speaker === 2 ? 0.8 : 0, -1);
     if (live(u)) marble(c, u < 0.88 ? lerp(18, 152, seg(u, 0, 0.12)) : lerp(152, 304, seg(u, 0.88, 1)), ROLL);
-    if (broken) say(c, 212, 100, 'Can everyone see my screen?');
-    else if (who >= 0) {
+    if (who >= 0) {
       const i: number = Math.max(0, speaker);
       say(c, [92, 150, 212][i] as number, ([98, 90, 98][i] as number) - Math.abs(Math.sin(t * 5)) * 1.5, STANDUP[who] as string);
     }
@@ -1146,7 +1118,6 @@ const blockchain: Stage = {
   id: 'blockchain',
   name: 'Blockchain',
   why: 'It is decentralised. Nobody can tamper with the marble.',
-  fault: 'A fork. Two marbles both claim to be the marble.',
   secs: 4.4,
   parts: 5,
   inY: ROLL,
@@ -1212,12 +1183,11 @@ const pelican: Stage = {
   id: 'pelican',
   name: 'Pelican courier',
   why: 'Yesterday’s pelican needed a job.',
-  fault: 'Regression. The wheels are square again.',
   secs: 3.4,
   parts: 4,
   inY: ROLL,
   outY: ROLL,
-  draw(c, u, t, broken) {
+  draw(c, u, t) {
     const sky = c.createLinearGradient(0, 0, 0, FLOOR);
     sky.addColorStop(0, '#6a7fb5');
     sky.addColorStop(1, '#f3b58a');
@@ -1241,16 +1211,16 @@ const pelican: Stage = {
     c.fillRect(0, FLOOR, W, 2);
     const k = ease(seg(u, 0.1, 0.86));
     const px = lerp(56, 236, k);
-    const riding = live(u) && u > 0.1 && u < 0.86 && !broken;
+    const riding = live(u) && u > 0.1 && u < 0.86;
     c.save();
     c.translate(px, FLOOR + 1);
     c.scale(0.58, 0.58);
-    drawPelican(c, broken ? 0 : 1, { wheel: px / 11, wings: false, flapping: false, t: riding ? t : 0, full: 0 });
+    drawPelican(c, 1, { wheel: px / 11, wings: false, flapping: false, t: riding ? t : 0, full: 0 });
     c.restore();
     if (!live(u)) return;
     const beak: [number, number] = [px + 47, FLOOR - 64];
     if (u < 0.1) marble(c, ...hop(18, ROLL, beak[0], beak[1], 30, seg(u, 0, 0.1)));
-    else if (u < 0.86) marble(c, beak[0], beak[1] + (broken ? Math.sin(t * 30) * 2 : 0));
+    else if (u < 0.86) marble(c, beak[0], beak[1]);
     else marble(c, ...hop(beak[0], beak[1], 304, ROLL, 26, seg(u, 0.86, 1)));
   },
 };
@@ -1325,7 +1295,6 @@ export const final: Stage = {
   id: 'sack',
   name: 'The actual job',
   why: 'And then the bear goes in the sack. Simple.',
-  fault: '',
   secs: 2.6,
   parts: 3,
   inY: ROLL,
@@ -1371,7 +1340,6 @@ export const byHand: Stage = {
   id: 'by-hand',
   name: 'An elf does it',
   why: 'Where is the craft in that?',
-  fault: '',
   secs: 1.1,
   parts: 0,
   inY: ROLL,

@@ -230,14 +230,6 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-#status {
-  min-height: 1.45em;
-  margin: 4px 0 10px;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: #ffb3a8;
-}
-
 #factory {
   list-style: none;
   margin: 0;
@@ -268,11 +260,6 @@ input:focus-visible {
 .tile.active {
   box-shadow: 0 0 0 4px #ffd86b, 4px 5px 0 rgba(8, 20, 40, 0.45);
   transform: translateY(-2px);
-}
-
-.tile.broken {
-  box-shadow: 0 0 0 4px #ff5a4a, 4px 5px 0 rgba(8, 20, 40, 0.45);
-  cursor: pointer;
 }
 
 .cap {
@@ -311,29 +298,6 @@ input:focus-visible {
   font-style: italic;
 }
 
-.fix {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  background: #ff5a4a;
-  color: #fff;
-  animation: nudge 0.7s ease-in-out infinite alternate;
-}
-
-.fix:hover {
-  background: #ff3b2a;
-}
-
-.fix[hidden] {
-  display: none;
-}
-
-@keyframes nudge {
-  to {
-    transform: scale(1.07);
-  }
-}
-
 footer p {
   margin: 20px 0 0;
   font-size: 13px;
@@ -366,9 +330,6 @@ footer p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fix {
-    animation: none;
-  }
   .tile {
     transition: none;
   }

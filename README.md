@@ -25,10 +25,6 @@ The stages come from three places:
 The last one is the pelican from [day 5](https://github.com/gkapusta/advent-of-slop-05-pelican-on-a-bike), working
 as a courier.
 
-The more stages, the more often one breaks: the cat falls asleep, the hamster goes on strike, the AI decides the
-marble is a muffin. Press "Fix it" and you are the on-call elf. Leave it and it fixes itself after a few seconds,
-and nobody knows why.
-
 "Let Goldberg rearrange it" shuffles the order of the stages.
 
 ## Sources
@@ -45,7 +41,7 @@ synthesised in the browser. The pelican drawing is reused from my day 5 entry.
 The task of the day asked how overcomplicated the factory should be and where to take inspiration from. The agent
 proposed making that a slider and using all three sources, then wrote the stages, the drawings and the code in one
 session. It tested the page in headless Chrome: every stage frozen at several moments, a full run of all sixteen
-stages, a forced breakdown, and a phone-size layout.
+stages, and a phone-size layout.
 
 ## Development
 
@@ -57,9 +53,8 @@ pnpm dev      # http://localhost:5173/
 pnpm build
 ```
 
-For testing: `?level=15` sets the slider, `?speed=8` runs faster, `?freeze=0.5` holds every stage at one moment,
-`?fault=cat` breaks one stage every time (the ids are in `src/stages.ts`).
+For testing: `?level=15` sets the slider, `?speed=8` runs faster, `?freeze=0.5` holds every stage at one moment.
 
-Each stage is one object in `src/stages.ts` with a `draw(c, u, t, broken)` function, where `u` is the progress of
+Each stage is one object in `src/stages.ts` with a `draw(c, u, t)` function, where `u` is the progress of
 the marble through it from 0 to 1. The engine that passes the marble down the line is in `src/main.ts`. Every push
 to `main` publishes the page on GitHub Pages. Details for agents: [AGENTS.md](AGENTS.md).

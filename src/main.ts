@@ -15,16 +15,11 @@ const el = <T extends HTMLElement>(id: string): T => {
 const params = new URLSearchParams(location.search);
 const SPEED = clamp(Number(params.get('speed') ?? 1) || 1, 0.25, 20);
 const FREEZE = params.has('freeze') ? clamp(Number(params.get('freeze')), 0, 1) : -1; // every stage held at one moment, for checking
-const FORCED_FAULT = params.get('fault');
-
-const FAULT_CHANCE = 0.07;
-const SELF_HEAL = 8; // seconds before a broken stage fixes itself
 
 interface Tile {
   stage: Stage;
   li: HTMLLIElement;
   ctx: Ctx;
-  fix: HTMLButtonElement;
 }
 
 // ---- State.
@@ -35,13 +30,9 @@ let tiles: Tile[] = [];
 let at = 0; // the stage the marble is in
 let u = 0; // how far through it
 let rest = 0; // the pause between one bear and the next marble
-let faultAt = -1; // where in this stage it will break, or -1
-let brokenSince = -1;
-let faultedThisRun = false;
 let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let now = 0;
 let bears = 0;
-let incidents = 0;
 let remarks = 0;
 
 const levelInput = el<HTMLInputElement>('level');
@@ -72,7 +63,6 @@ function stats(): void {
   el('s-parts').textContent = String(line.reduce((sum, s) => sum + s.parts, 0));
   el('s-bears').textContent = String(bears);
   el('s-rate').textContent = byWigilia();
-  el('s-incidents').textContent = String(incidents);
 }
 
 // ---- Building the line.
@@ -89,11 +79,6 @@ function build(): void {
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `Stage ${i + 1}: ${stage.name}`);
     const ctx = canvas.getContext('2d') as Ctx;
-    const fix = document.createElement('button');
-    fix.type = 'button';
-    fix.className = 'fix';
-    fix.textContent = 'Fix it';
-    fix.hidden = true;
     const cap = document.createElement('div');
     cap.className = 'cap';
     const top = document.createElement('div');
@@ -108,12 +93,9 @@ function build(): void {
     why.textContent = stage.why;
     top.append(no, name);
     cap.append(top, why);
-    li.append(canvas, fix, cap);
-    li.addEventListener('click', () => {
-      if (brokenSince >= 0 && at === i) mend(true);
-    });
+    li.append(canvas, cap);
     list.append(li);
-    return { stage, li, ctx, fix };
+    return { stage, li, ctx };
   });
   const band = bandOf(level);
   el('level-name').textContent = `${level}: ${band.name}`;
@@ -121,55 +103,17 @@ function build(): void {
   drawSanta(faces.santa, level / STAGES.length);
   drawGoldberg(faces.goldberg, level / STAGES.length);
   talk(band.santa, band.goldberg);
-  el('status').textContent = '';
-  brokenSince = -1;
   rest = 0;
-  begin();
-  stats();
-}
-
-// A new marble at the start of the line.
-function begin(): void {
-  faultedThisRun = false;
   enter(0);
+  stats();
 }
 
 function enter(i: number): void {
   at = i;
   u = 0;
-  faultAt = -1;
-  const stage = line[i] as Stage;
-  const canFail = stage.fault !== '' && FREEZE < 0;
-  if (canFail && (FORCED_FAULT === stage.id || (FORCED_FAULT === null && !faultedThisRun && bears > 0 && Math.random() < FAULT_CHANCE))) {
-    faultAt = 0.4;
-    faultedThisRun = true;
-  }
   tiles.forEach((t, k) => t.li.classList.toggle('active', k === i));
   if (i > 0) audio.handOff(i);
   if (el<HTMLInputElement>('follow').checked) (tiles[i] as Tile).li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-function breakDown(): void {
-  brokenSince = now;
-  const tile = tiles[at] as Tile;
-  tile.li.classList.add('broken');
-  tile.fix.hidden = false;
-  el('status').textContent = `Incident at stage ${at + 1}, ${tile.stage.name}: ${tile.stage.fault} Fix it, or wait.`;
-  talk('It happened this morning as well.', 'This has never happened before.');
-  audio.incident();
-}
-
-function mend(byHandOfUser: boolean): void {
-  const tile = tiles[at] as Tile;
-  tile.li.classList.remove('broken');
-  tile.fix.hidden = true;
-  brokenSince = -1;
-  incidents++;
-  el('status').textContent = byHandOfUser ? 'Fixed. You are the on-call elf now.' : 'It fixed itself. Nobody knows why.';
-  if (byHandOfUser) talk('Somebody clicked it.', 'Self-healing architecture.');
-  else talk('That is worse.', 'It fixed itself. I planned that.');
-  audio.fixed();
-  stats();
 }
 
 const GOLDBERG_PROUD = ['Flawless.', 'Every bear is punched individually.', 'We could add a second marble.', 'Listen to it. It purrs.'] as const;
@@ -198,21 +142,10 @@ function step(dt: number): void {
   if (paused || FREEZE >= 0) return;
   if (rest > 0) {
     rest -= dt;
-    if (rest <= 0) begin();
+    if (rest <= 0) enter(0);
     return;
   }
-  if (brokenSince >= 0) {
-    if (now - brokenSince > SELF_HEAL) mend(false);
-    return;
-  }
-  const stage = line[at] as Stage;
-  u += (dt * SPEED) / stage.secs;
-  if (faultAt >= 0 && u >= faultAt) {
-    u = faultAt;
-    faultAt = -1;
-    breakDown();
-    return;
-  }
+  u += (dt * SPEED) / (line[at] as Stage).secs;
   if (u < 1) return;
   if (at < line.length - 1) enter(at + 1);
   else {
@@ -222,52 +155,19 @@ function step(dt: number): void {
   }
 }
 
-function wrap(c: Ctx, text: string, width: number): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const word of text.split(' ')) {
-    const next = current === '' ? word : `${current} ${word}`;
-    if (c.measureText(next).width > width && current !== '') {
-      lines.push(current);
-      current = word;
-    } else current = next;
-  }
-  if (current !== '') lines.push(current);
-  return lines;
-}
-
 function draw(): void {
   tiles.forEach((tile, i) => {
     const c = tile.ctx;
     const progress = FREEZE >= 0 ? FREEZE : i < at ? 1 : i === at ? u : 0;
-    const broken = brokenSince >= 0 && i === at;
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.save();
     c.lineJoin = 'round';
     c.lineCap = 'butt';
-    tile.stage.draw(c, progress, now, broken);
+    tile.stage.draw(c, progress, now);
     c.restore();
     if (line.length > 1) {
       tube(c, tile.stage.inY, false);
       if (i < line.length - 1) tube(c, tile.stage.outY, true);
-    }
-    if (broken) {
-      c.font = 'bold 11px system-ui, sans-serif';
-      const lines = wrap(c, tile.stage.fault, W - 62);
-      const h = 14 + lines.length * 14;
-      c.fillStyle = 'rgba(150,20,20,0.92)';
-      c.fillRect(0, H - h, W, h);
-      c.fillStyle = '#ffffff';
-      c.textAlign = 'left';
-      lines.forEach((text, k) => c.fillText(text, 44, H - h + 18 + k * 14));
-      c.fillStyle = Math.floor(now * 3) % 2 === 0 ? '#ffd86b' : '#ffffff';
-      c.beginPath();
-      c.arc(22, H - h / 2, 11, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#961414';
-      c.font = 'bold 16px system-ui, sans-serif';
-      c.textAlign = 'center';
-      c.fillText('!', 22, H - h / 2 + 5.5);
     }
   });
 }
@@ -318,4 +218,4 @@ function frame(time: number): void {
 requestAnimationFrame(frame);
 
 // For the scripted test.
-Object.assign(window, { __factory: { state: () => ({ level, at, u: Number(u.toFixed(2)), bears, incidents, broken: brokenSince >= 0, stages: line.map((s) => s.id) }) } });
+Object.assign(window, { __factory: { state: () => ({ level, at, u: Number(u.toFixed(2)), bears, stages: line.map((s) => s.id) }) } });
