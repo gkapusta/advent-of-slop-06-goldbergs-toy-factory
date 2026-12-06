@@ -304,35 +304,6 @@ input:focus-visible {
   font-size: 15px;
 }
 
-.tag {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1.5px solid var(--ink);
-  white-space: nowrap;
-}
-
-.tag.contraption {
-  background: #f3d9a4;
-}
-.tag.game {
-  background: #c9c2f2;
-}
-.tag.internet {
-  background: #bfe6c6;
-}
-.tag.office {
-  background: #f2c2c2;
-}
-.tag.cameo {
-  background: #bfe0f2;
-}
-.tag.job {
-  background: #fff;
-}
-
 .cap q {
   display: block;
   margin-top: 3px;

@@ -5,12 +5,9 @@ import { FLOOR, H, INK, R, ROLL, W, along, ease, elf, hop, marble, plank, room, 
 import { drawPelican } from './riders';
 import { type Ctx, clamp, ellipse, hash, lerp, rounded } from './util';
 
-export type Source = 'contraption' | 'game' | 'internet' | 'office' | 'cameo';
-
 export interface Stage {
   id: string;
   name: string;
-  from: Source;
   why: string; // Goldberg's reason
   fault: string; // what goes wrong with it
   secs: number;
@@ -25,7 +22,6 @@ const live = (u: number): boolean => u > 0 && u < 1;
 const ramp: Stage = {
   id: 'ramp',
   name: 'Marble run',
-  from: 'contraption',
   why: 'Gravity is free. We should use more of it.',
   fault: 'The marble stopped to enjoy the view.',
   secs: 2.8,
@@ -59,7 +55,6 @@ const DOMINO = ['#d8342c', '#f4f1e6', '#2f8f4e'] as const;
 const dominoes: Stage = {
   id: 'dominoes',
   name: 'Dominoes',
-  from: 'contraption',
   why: 'Nine dominoes. For redundancy.',
   fault: 'Domino five is thinking about it.',
   secs: 2.6,
@@ -91,7 +86,6 @@ const dominoes: Stage = {
 const cat: Stage = {
   id: 'cat',
   name: 'Cat',
-  from: 'internet',
   why: 'The cat is load-bearing.',
   fault: 'The cat is asleep.',
   secs: 3.8,
@@ -239,7 +233,6 @@ const cat: Stage = {
 const boot: Stage = {
   id: 'boot',
   name: 'Boot',
-  from: 'contraption',
   why: 'A marble that has been kicked respects the process.',
   fault: 'The lace came undone.',
   secs: 2.4,
@@ -334,7 +327,6 @@ function pixelElf(c: Ctx, x: number, y: number, step: number, cheer: boolean): v
 const platformer: Stage = {
   id: 'platformer',
   name: 'Platform game',
-  from: 'game',
   why: 'The marble must reach the end of level six. It builds character.',
   fault: 'Game over. Insert coin.',
   secs: 3.2,
@@ -399,7 +391,6 @@ const platformer: Stage = {
 const hamster: Stage = {
   id: 'hamster',
   name: 'Hamster lift',
-  from: 'contraption',
   why: 'Renewable energy. He is paid in sunflower seeds.',
   fault: 'The hamster wants a contract.',
   secs: 3.4,
@@ -518,7 +509,6 @@ const hamster: Stage = {
 const loading: Stage = {
   id: 'loading',
   name: 'Loading bar',
-  from: 'internet',
   why: 'The marble needs to be installed before use.',
   fault: 'Marble Setup is not responding.',
   secs: 4.4,
@@ -574,7 +564,6 @@ const loading: Stage = {
 const candle: Stage = {
   id: 'candle',
   name: 'Candle and anvil',
-  from: 'contraption',
   why: 'Fire, rope, an anvil. The classics.',
   fault: 'The candle went out. There is a draught.',
   secs: 3.6,
@@ -724,7 +713,6 @@ const candle: Stage = {
 const office: Stage = {
   id: 'office',
   name: 'Okienko 3',
-  from: 'office',
   why: 'Nothing leaves this factory without a stamp.',
   fault: 'Wrong window. This is window 3. It needs window 5.',
   secs: 4.6,
@@ -888,7 +876,6 @@ const RALLY = [18, 100, 244, 58, 58, 128, 244, 150, 58, 84, 304, 102] as const;
 const paddles: Stage = {
   id: 'paddles',
   name: 'Paddle game',
-  from: 'game',
   why: 'Four rallies. Then the right paddle lets it through, out of politeness.',
   fault: 'Player two has left the game.',
   secs: 3.4,
@@ -919,7 +906,6 @@ const paddles: Stage = {
 const ai: Stage = {
   id: 'ai',
   name: 'AI inspection',
-  from: 'internet',
   why: 'Every modern factory has AI. It checks that the marble is a marble.',
   fault: 'It is 97% sure the marble is a muffin.',
   secs: 3.6,
@@ -997,7 +983,6 @@ const ai: Stage = {
 const duck: Stage = {
   id: 'duck',
   name: 'Rubber duck',
-  from: 'internet',
   why: 'Explain the problem to the duck. Then ride the duck.',
   fault: 'Somebody pulled the plug.',
   secs: 3.8,
@@ -1108,7 +1093,6 @@ const STANDUP = ['Yesterday: marble.', 'Today: marble.', 'Blockers?', 'None.'] a
 const standup: Stage = {
   id: 'standup',
   name: 'Stand-up meeting',
-  from: 'office',
   why: 'Communication. The marble must feel heard.',
   fault: 'It ran over. Somebody is sharing their screen.',
   secs: 4.2,
@@ -1161,7 +1145,6 @@ const standup: Stage = {
 const blockchain: Stage = {
   id: 'blockchain',
   name: 'Blockchain',
-  from: 'internet',
   why: 'It is decentralised. Nobody can tamper with the marble.',
   fault: 'A fork. Two marbles both claim to be the marble.',
   secs: 4.4,
@@ -1228,7 +1211,6 @@ const blockchain: Stage = {
 const pelican: Stage = {
   id: 'pelican',
   name: 'Pelican courier',
-  from: 'cameo',
   why: 'Yesterday’s pelican needed a job.',
   fault: 'Regression. The wheels are square again.',
   secs: 3.4,
@@ -1342,7 +1324,6 @@ function sackScene(c: Ctx, punch: number): void {
 export const final: Stage = {
   id: 'sack',
   name: 'The actual job',
-  from: 'contraption',
   why: 'And then the bear goes in the sack. Simple.',
   fault: '',
   secs: 2.6,
@@ -1389,7 +1370,6 @@ export const final: Stage = {
 export const byHand: Stage = {
   id: 'by-hand',
   name: 'An elf does it',
-  from: 'contraption',
   why: 'Where is the craft in that?',
   fault: '',
   secs: 1.1,

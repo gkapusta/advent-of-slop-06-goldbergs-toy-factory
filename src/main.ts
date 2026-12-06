@@ -4,7 +4,7 @@ import './style.css';
 import * as audio from './audio';
 import { H, W, tube } from './kit';
 import { bandOf, drawGoldberg, drawSanta } from './people';
-import { STAGES, type Source, type Stage, byHand, final } from './stages';
+import { STAGES, type Stage, byHand, final } from './stages';
 import { type Ctx, clamp } from './util';
 
 const el = <T extends HTMLElement>(id: string): T => {
@@ -17,7 +17,6 @@ const SPEED = clamp(Number(params.get('speed') ?? 1) || 1, 0.25, 20);
 const FREEZE = params.has('freeze') ? clamp(Number(params.get('freeze')), 0, 1) : -1; // every stage held at one moment, for checking
 const FORCED_FAULT = params.get('fault');
 
-const TAGS: Record<Source, string> = { contraption: 'contraption', game: 'video game', internet: 'internet', office: 'office life', cameo: 'day 5' };
 const FAULT_CHANCE = 0.07;
 const SELF_HEAL = 8; // seconds before a broken stage fixes itself
 
@@ -105,13 +104,9 @@ function build(): void {
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = stage.name;
-    const tag = document.createElement('span');
-    const last = i === line.length - 1;
-    tag.className = `tag ${last ? 'job' : stage.from}`;
-    tag.textContent = last ? 'the job' : TAGS[stage.from];
     const why = document.createElement('q');
     why.textContent = stage.why;
-    top.append(no, name, tag);
+    top.append(no, name);
     cap.append(top, why);
     li.append(canvas, fix, cap);
     li.addEventListener('click', () => {
